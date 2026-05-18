@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Actividad 1: Explorador de Simetria y Repeticion</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background-color: #f4f6f9;
+            color: #2c3e50;
+            margin: 0;
+            padding: 15px;
+            text-align: center;
+        }
+        .container {
+            max-width: 850px;
+            margin: 0 auto;
+            background: #ffffff;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+        h2 {
+            color: #1e3d59;
+            border-bottom: 2px solid #1e3d59;
+            padding-bottom: 8px;
+            font-size: 20px;
+        }
+        .instructions {
+            background-color: #f8fafc;
+            border-left: 4px solid #3b82f6;
+            padding: 12px;
+            font-size: 14px;
+            margin-bottom: 15px;
+            text-align: left;
+        }
+        .nav-tabs {
+            margin-bottom: 15px;
+        }
+        .btn-tab {
+            background-color: #e2e8f0;
+            color: #475569;
+            border: none;
+            padding: 10px 18px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 4px;
+            margin: 0 5px;
+            transition: all 0.3s;
+        }
+        .btn-tab.active {
+            background-color: #1e3d59;
+            color: white;
+        }
+        canvas {
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            cursor: crosshair;
+            display: block;
+            margin: 0 auto;
+        }
+        .feedback {
+            margin-top: 15px;
+            font-size: 15px;
+            font-weight: bold;
+            min-height: 25px;
+        }
+        /* ESTILOS PARTE B: SECCION AMPLIADA */
+        .zoom-section {
+            display: none;
+            background-color: #fff8e7;
+            border: 2px dashed #ffc107;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 25px;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .options-container {
+            margin-top: 15px;
+        }
+        .btn-option {
+            background-color: #ffffff;
+            color: #1e3d59;
+            border: 2px solid #1e3d59;
+            padding: 8px 16px;
+            font-size: 14px;
+            font-weight: bold;
+            margin: 5px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-option:hover {
+            background-color: #1e3d59;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>ACTIVIDAD 1 - EXPLORADOR DE SIMETRIA Y REPETICION</h2>
+    
+    <div class="instructions">
+        <strong>Parte A - Marcar ejes:</strong> Selecciona un sistema cristalino y haz clic con precision sobre las lineas o centros donde observes un <strong>eje de simetria (Vertical, Horizontal o Diagonal)</strong> para desbloquear el analisis de repeticion.
+    </div>
+
+    <div class="nav-tabs">
+        <button class="btn-tab active" id="tabCubica" onclick="cambiarRed('cubica')">Red Cubica</button>
+        <button class="btn-tab" id="tabTetragonal" onclick="cambiarRed('tetragonal')">Red Tetragonal</button>
+        <button class="btn-tab" id="tabHexagonal" onclick="cambiarRed('hexagonal')">Red Hexagonal</button>
+    </div>
+
+    <canvas id="canvasSimetria3D" width="500" height="350"></canvas>
+    <div id="feedbackText" class="feedback" style="color: #64748b;">Selecciona un eje haciendo clic sobre la red proyectada...</div>
+
+    <div id="zoomSection" class="zoom-section">
+        <h3>Parte B - Patron de Repeticion (Seccion Ampliada)</h3>
+        <p>Analiza el comportamiento geometrico de la celda unidad aislada que se muestra a continuacion:</p>
+        
+        <canvas id="canvasZoom" width="200" height="200"></canvas>
+        
+        <p><strong>Pregunta:</strong> Hacia donde se repite el patron para reconstruir la red cristalina infin?</p>
+        <div class="options-container">
+            <button class="btn-option" onclick="verificarParteB('horizontal')">Horizontal</button>
+            <button class="btn-option" onclick="verificarParteB('vertical')">Vertical</button>
+            <button class="btn-option" onclick="verificarParteB('diagonal')">Diagonal</button>
+            <button class="btn-option" onclick="verificarParteB('todas')">Todas las anteriores</button>
+        </div>
+        <div id="feedbackZoomText" class="feedback" style="color: #64748b;"></div>
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById('canvasSimetria3D');
+    const ctx = canvas.getContext('2d');
+    const canvasZoom = document.getElementById('canvasZoom');
+    const ctxZoom = canvasZoom.getContext('2d');
+    
+    const feedback = document.getElementById('feedbackText');
+    const feedbackZoom = document.getElementById('feedbackZoomText');
+    const zoomSection = document.getElementById('zoomSection');
+    
+    let redActual = 'cubica';
+    const cx = canvas.width / 2;
+    const cy = canvas.height / 2;
+
+    function dibujarEstructura() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.lineWidth = 2;
+        if (redActual === 'cubica') {
+            dibujarCubo(ctx, cx - 60, cy - 60, 120, 120, 120, false);
+        } else if (redActual === 'tetragonal') {
+            dibujarCubo(ctx, cx - 50, cy - 90, 100, 100, 180, false);
+        } else if (redActual === 'hexagonal') {
+            dibujarPrismaHexagonal(ctx, cx, cy, 70, 160, false);
+        }
+    }
+
+    function dibujarCubo(contexto, x, y, w, h, d, esZoom) {
+        let offset = d * 0.4; 
+        contexto.strokeStyle = '#94a3b8';
+        contexto.strokeRect(x + offset, y - offset, w, h);
+        
+        contexto.beginPath();
+        contexto.moveTo(x, y); contexto.lineTo(x + offset, y - offset);
+        contexto.moveTo(x + w, y); contexto.lineTo(x + w + offset, y - offset);
+        contexto.moveTo(x, y + h); contexto.lineTo(x + offset, y + h - offset);
+        contexto.moveTo(x + w, y + h); contexto.lineTo(x + w + offset, y + h - offset);
+        contexto.stroke();
+
+        contexto.strokeStyle = '#1e3d59';
+        contexto.lineWidth = esZoom ? 4 : 3;
+        contexto.strokeRect(x, y, w, h);
+
+        contexto.fillStyle = esZoom ? '#3b82f6' : '#17b978';
+        let puntos = [
+            [x, y], [x+w, y], [x, y+h], [x+w, y+h],
+            [x+offset, y-offset], [x+w+offset, y-offset], [x+offset, y+h-offset], [x+w+offset, y+h-offset]
+        ];
+        puntos.forEach(p => {
+            contexto.beginPath(); contexto.arc(p[0], p[1], esZoom ? 8 : 6, 0, 2 * Math.PI); contexto.fill();
+        });
+    }
+
+    function dibujarPrismaHexagonal(contexto, x, y, r, h, esZoom) {
+        contexto.strokeStyle = '#1e3d59';
+        contexto.lineWidth = esZoom ? 4 : 3;
+        
+        function getHexVertice(cx, cy, r, i) {
+            let angle = (Math.PI / 3) * i;
+            return [cx + r * Math.cos(angle), cy + (r * 0.4) * Math.sin(angle)];
+        }
+
+        let baseSuperiorY = y - h/2;
+        let baseInferiorY = y + h/2;
+
+        contexto.beginPath();
+        for(let i = 0; i <= 6; i++) {
+            let pSup = getHexVertice(x, baseSuperiorY, r, i);
+            if(i === 0) contexto.moveTo(pSup[0], pSup[1]); else contexto.lineTo(pSup[0], pSup[1]);
+        }
+        contexto.stroke();
+
+        contexto.beginPath();
+        for(let i = 0; i <= 6; i++) {
+            let pInf = getHexVertice(x, baseInferiorY, r, i);
+            if(i === 0) contexto.moveTo(pInf[0], pInf[1]); else contexto.lineTo(pInf[0], pInf[1]);
+        }
+        contexto.stroke();
+
+        for(let i = 0; i < 6; i++) {
+            let pSup = getHexVertice(x, baseSuperiorY, r, i);
+            let pInf = getHexVertice(x, baseInferiorY, r, i);
+            contexto.beginPath(); contexto.moveTo(pSup[0], pSup[1]); contexto.lineTo(pInf[0], pInf[1]); contexto.stroke();
+            
+            contexto.fillStyle = esZoom ? '#3b82f6' : '#17b978';
+            contexto.beginPath(); contexto.arc(pSup[0], pSup[1], esZoom ? 7 : 5, 0, 2*Math.PI); contexto.fill();
+            contexto.beginPath(); contexto.arc(pInf[0], pInf[1], esZoom ? 7 : 5, 0, 2*Math.PI); contexto.fill();
+        }
+    }
+
+    function activarParteB() {
+        zoomSection.style.display = "block";
+        feedbackZoom.innerHTML = "";
+        ctxZoom.clearRect(0, 0, canvasZoom.width, canvasZoom.height);
+        
+        let zx = canvasZoom.width / 2;
+        let zy = canvasZoom.height / 2;
+        
+        if (redActual === 'cubica') {
+            dibujarCubo(ctxZoom, zx - 40, zy - 20, 70, 70, 70, true);
+        } else if (redActual === 'tetragonal') {
+            dibujarCubo(ctxZoom, zx - 35, zy - 40, 60, 60, 100, true);
+        } else if (redActual === 'hexagonal') {
+            dibujarPrismaHexagonal(ctxZoom, zx, zy, 45, 90, true);
+        }
+    }
+
+    canvas.addEventListener('click', function(e) {
+        const rect = canvas.getBoundingClientRect();
+        const mouseX = e.clientX - rect.left;
+        const mouseY = e.clientY - rect.top;
+
+        let errorEjeVertical = Math.abs(mouseX - cx);
+        let errorEjeHorizontal = Math.abs(mouseY - cy);
+        let errorEjeDiagonal = Math.abs((mouseX - cx) - (mouseY - cy));
+
+        if (redActual === 'cubica' || redActual === 'tetragonal') {
+            if (errorEjeVertical < 18 || errorEjeHorizontal < 18 || (redActual === 'cubica' && errorEjeDiagonal < 18)) {
+                feedback.innerHTML = "<span style='color:#17b978;'>Correcto: La estructura se repite alrededor de este eje. Se ha desbloqueado la Parte B abajo.</span>";
+                activarParteB();
+            } else {
+                feedback.innerHTML = "<span style='color:#e63946;'>Incorrecto. Observa como se refleja la figura. El espacio seleccionado rompe la correspondencia simetrica de los nodos.</span>";
+            }
+        } else if (redActual === 'hexagonal') {
+            if (errorEjeVertical < 22 || errorEjeHorizontal < 18) {
+                feedback.innerHTML = "<span style='color:#17b978;'>Correcto: Eje simetrico validado. Se ha desbloqueado la Parte B abajo.</span>";
+                activarParteB();
+            } else {
+                feedback.innerHTML = "<span style='color:#e63946;'>Incorrecto. Observa como se refleja la figura. Recuerda las restricciones angulares de este sistema.</span>";
+            }
+        }
+    });
+
+    function verificarParteB(opcion) {
+        if (opcion === 'todas') {
+            feedbackZoom.innerHTML = "<span style='color:#17b978;'>Excelente: Al ser una red de Bravais tridimensional, la invariancia por vectores de traslacion ocurre de forma simultanea en el plano horizontal, vertical y en la profundidad diagonal.</span>";
+        } else {
+            feedbackZoom.innerHTML = "<span style='color:#e63946;'>Incompleto: Si bien se repite en esa direccion, recuerda que una red espacial se extiende en todo el espacio tridimensional. Intentalo de nuevo.</span>";
+        }
+    }
+
+    function cambiarRed(tipo) {
+        redActual = tipo;
+        feedback.innerHTML = "Selecciona un eje haciendo clic sobre la red proyectada...";
+        feedback.style.color = "#64748b";
+        zoomSection.style.display = "none";
+        
+        document.querySelectorAll('.btn-tab').forEach(btn => btn.classList.remove('active'));
+        if(tipo === 'cubica') document.getElementById('tabCubica').classList.add('active');
+        if(tipo === 'tetragonal') document.getElementById('tabTetragonal').classList.add('active');
+        if(tipo === 'hexagonal') document.getElementById('tabHexagonal').classList.add('active');
+        
+        dibujarEstructura();
+    }
+
+    window.onload = function() {
+        dibujarEstructura();
+    }
+</script>
+
+</body>
+</html>
